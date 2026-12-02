@@ -1,7 +1,33 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import Auth from './Auth.jsx'
+import { supabase } from './lib/supabase'
 
 function App() {
+    const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (mounted) {
+        setSession(session);
+        setAuthReady(true);
+      }
+    });
+
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        setSession(session);
+        setAuthReady(true);
+      });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
   const [activeTool, setActiveTool] = useState('Text to Image')
   const [prompt, setPrompt] = useState('')
 const [uploadedImage, setUploadedImage] = useState(null)
@@ -257,6 +283,24 @@ const createFreeVideo = async () => {
       </div>
     );
   }
+    if (!authReady) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        background: '#0b1020',
+        color: 'white',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center'
+      }}>
+        Loading...
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <Auth />;
+  }
   return (
     <div className="studio">
       <style>{`
@@ -318,10 +362,29 @@ const createFreeVideo = async () => {
       </aside>
 
       <main className="main">
-        <div className="top">
-          <h2>AI Studio</h2>
-          <div className="badge">✦ Creative Workspace</div>
-        </div>
+      
+<div className="top">
+  <h2>AI Studio</h2>
+  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+    <div className="badge">✦ Creative Workspace</div>
+    <button
+      onClick={async () => {
+        await supabase.auth.signOut();
+      }}
+      style={{
+        padding: '10px 16px',
+        background: '#dc2626',
+        color: 'white',
+        border: 0,
+        borderRadius: '8px',
+        cursor: 'pointer'
+      }}
+    >
+      Logout
+    </button>
+  </div>
+</div>
+  
 
         <section className="welcome">
           <h1>Welcome to Sanni AI Studio ✨</h1>
